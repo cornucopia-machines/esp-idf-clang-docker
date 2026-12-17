@@ -1,6 +1,6 @@
 # ESP-IDF Docker image with Clang
 
-Adds the following features on top of `espressif/idf`:
+Espressif's [ESP-IDF image](https://docs.espressif.com/projects/esp-idf/en/stable/esp32/api-guides/tools/idf-docker-image.html), built for a single chip target, with the following added:
 
 - [esp-clang](https://docs.espressif.com/projects/esp-idf/en/stable/esp32/api-guides/tools/idf-tools.html#esp-clang)
 - [IDF SBOM](https://docs.espressif.com/projects/esp-idf/en/stable/esp32/api-guides/tools/idf-sbom.html)
@@ -9,3 +9,8 @@ Adds the following features on top of `espressif/idf`:
 
 Use the [GitHub Actions workflow](https://github.com/lptr/esp-idf-clang-docker/actions/workflows/build.yml) to build and deploy for the desired versions of ESP-IDF.
 Find available tags among [ESP-IDF releases](https://github.com/espressif/esp-idf/releases).
+
+The workflow builds one image per chip target, tagged with the ESP-IDF version and the target, such as
+`lptr/esp-idf-clang:v6.1.1-esp32s3` and `lptr/esp-idf-clang:v6.1.1-esp32c6`. Each has only its own
+target's toolchains, and a shallow clone of ESP-IDF, unlike `espressif/idf`, which carries every
+chip's toolchains and ESP-IDF's full history and is over 4 GB to download.

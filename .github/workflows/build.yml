@@ -4,13 +4,23 @@ on:
   workflow_dispatch:
     inputs:
       base_tag:
-        description: "Tag of espressif/idf to use (e.g., v6.0.2)"
+        description: "ESP-IDF version to build (a tag of espressif/esp-idf, e.g. v6.1.1)"
         required: true
 
 jobs:
   build-and-push:
-    name: Build and push tag `${{ github.event.inputs.base_tag }}`
+    name: Build and push `${{ github.event.inputs.base_tag }}-${{ matrix.target }}`
     runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        # One image per chip target: espressif/idf carries the toolchains of every chip, and at
+        # over 4 GB compressed it has run GitHub's hosted runners out of disk.
+        target: [esp32s3, esp32c6]
+    env:
+      IDF_VERSION: ${{ github.event.inputs.base_tag }}
+      TARGET: ${{ matrix.target }}
+      IMAGE: ${{ github.repository_owner }}/esp-idf-clang:${{ github.event.inputs.base_tag }}-${{ matrix.target }}
     steps:
       - name: Checkout repository
         uses: actions/checkout@v7
@@ -21,13 +31,30 @@ jobs:
           username: ${{ github.actor }}
           password: ${{ secrets.DOCKER_TOKEN }}
 
+      # Espressif's Dockerfile from the same ESP-IDF version is what espressif/idf is built from.
+      # Built here with only one target's tools, and a shallow clone of ESP-IDF: espressif/idf
+      # clones its full history.
+      - name: Build the ESP-IDF base image
+        run: |
+          mkdir -p "$RUNNER_TEMP/esp-idf-docker"
+          cd "$RUNNER_TEMP/esp-idf-docker"
+          for file in Dockerfile entrypoint.sh; do
+            curl -fsSL -o "$file" "https://raw.githubusercontent.com/espressif/esp-idf/$IDF_VERSION/tools/docker/$file"
+          done
+          docker build \
+            --build-arg IDF_CLONE_BRANCH_OR_TAG="$IDF_VERSION" \
+            --build-arg IDF_CLONE_SHALLOW=1 \
+            --build-arg IDF_INSTALL_TARGETS="$TARGET" \
+            -t esp-idf-base \
+            .
+
       - name: Build image
         run: |
           docker build \
-            --build-arg BASE_IMAGE=espressif/idf:${{ github.event.inputs.base_tag }} \
-            -t ${{ github.repository_owner }}/esp-idf-clang:${{ github.event.inputs.base_tag }} \
+            --build-arg BASE_IMAGE=esp-idf-base \
+            -t "$IMAGE" \
             .
+          docker image ls "$IMAGE"
 
       - name: Push image
-        run: |
-          docker push ${{ github.repository_owner }}/esp-idf-clang:${{ github.event.inputs.base_tag }}
+        run: docker push "$IMAGE"
