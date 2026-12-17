@@ -3,7 +3,7 @@
 ARG BASE_IMAGE=latest
 FROM ${BASE_IMAGE}
 
-LABEL org.opencontainers.image.source=https://github.com/lptr/esp-idf-clang-docker
+LABEL org.opencontainers.image.source=https://github.com/cornucopia-machines/esp-idf-clang-docker
 
 # Removes the downloaded archives afterwards, as Espressif's Dockerfile does: esp-clang's is 355 MB
 RUN $IDF_PATH/tools/idf_tools.py install esp-clang && \
