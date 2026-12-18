@@ -7,10 +7,14 @@ Espressif's [ESP-IDF image](https://docs.espressif.com/projects/esp-idf/en/stabl
 - [spdx-tools](https://github.com/spdx/tools)
 - [ctcache](https://github.com/matus-chochlik/ctcache)
 
-Use the [GitHub Actions workflow](https://github.com/lptr/esp-idf-clang-docker/actions/workflows/build.yml) to build and deploy for the desired versions of ESP-IDF.
+Use the [GitHub Actions workflow](https://github.com/cornucopia-machines/esp-idf-clang-docker/actions/workflows/build.yml) to build the images for the desired versions of ESP-IDF and publish them to the GitHub Container Registry.
 Find available tags among [ESP-IDF releases](https://github.com/espressif/esp-idf/releases).
 
 The workflow builds one image per chip target, tagged with the ESP-IDF version and the target, such as
-`lptr/esp-idf-clang:v6.1.1-esp32s3` and `lptr/esp-idf-clang:v6.1.1-esp32c6`. Each has only its own
+`ghcr.io/cornucopia-machines/esp-idf-clang:v6.1.1-esp32s3` and
+`ghcr.io/cornucopia-machines/esp-idf-clang:v6.1.1-esp32c6`. Each has only its own
 target's toolchains, and a shallow clone of ESP-IDF, unlike `espressif/idf`, which carries every
 chip's toolchains and ESP-IDF's full history and is over 4 GB to download.
+
+Images up to ESP-IDF v6.1.1, built from `espressif/idf` for all targets, are on Docker Hub as
+`lptr/esp-idf-clang`.
