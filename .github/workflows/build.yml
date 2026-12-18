@@ -25,6 +25,8 @@ jobs:
     env:
       IDF_VERSION: ${{ github.event.inputs.base_tag }}
       TARGET: ${{ matrix.target }}
+      # ESP-IDF alone, for jobs that don't need Clang: esp-clang is 2.5 GB unpacked
+      BASE_IMAGE: ghcr.io/${{ github.repository_owner }}/esp-idf:${{ github.event.inputs.base_tag }}-${{ matrix.target }}
       IMAGE: ghcr.io/${{ github.repository_owner }}/esp-idf-clang:${{ github.event.inputs.base_tag }}-${{ matrix.target }}
     steps:
       - name: Checkout repository
@@ -53,16 +55,26 @@ jobs:
             --build-arg IDF_CLONE_BRANCH_OR_TAG="$IDF_VERSION" \
             --build-arg IDF_CLONE_SHALLOW=1 \
             --build-arg IDF_INSTALL_TARGETS="$TARGET" \
-            -t esp-idf-base \
+            --label org.opencontainers.image.source="$GITHUB_SERVER_URL/$GITHUB_REPOSITORY" \
+            -t "$BASE_IMAGE" \
             .
 
       - name: Build image
         run: |
           docker build \
-            --build-arg BASE_IMAGE=esp-idf-base \
+            --build-arg BASE_IMAGE="$BASE_IMAGE" \
             -t "$IMAGE" \
             .
           docker image ls "$IMAGE"
 
-      - name: Push image
-        run: docker push "$IMAGE"
+      # Retried: the first push of a new package can be refused while the other target's job is
+      # creating that package at the same time.
+      - name: Push images
+        run: |
+          for image in "$BASE_IMAGE" "$IMAGE"; do
+            for attempt in 1 2 3; do
+              docker push "$image" && break
+              [ "$attempt" -lt 3 ] || exit 1
+              sleep 30
+            done
+          done
